@@ -5,12 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#080d18">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CP Fire Control">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="theme-color" content="#0f172a">
 <title>CP Fire Control</title>
 <style>
 
@@ -224,11 +219,13 @@ summary::-webkit-details-marker { display: none; }
 summary::before {
   content: '▸';
   display: inline-block;
-  margin-right: 7px;
-  font-size: 13px;
+  margin-right: 9px;
+  font-size: 21px;
+  line-height: 1;
   color: var(--olive);
   transition: transform 0.15s ease;
 }
+details.sub-det > summary::before { font-size: 18px; margin-right: 8px; }
 details[open] > summary::before { transform: rotate(90deg); }
 details.card-det { border-top: 0; margin-top: 0; padding-top: 0; }
 details.card-det > summary { font-size: 20px; min-height: 36px; }
@@ -429,7 +426,7 @@ dialog p { margin: 0 0 4px; }
 .hit-ring-2.boom { animation: spRing 0.8s ease-out 0.18s forwards; }
 
 
-/* === HIGH-VISIBILITY TYPOGRAPHY & A+ LARGE TEXT MODE === */
+/* === HIGH-VISIBILITY TYPOGRAPHY & ZOOM MODE === */
 .card { border-width: 1.5px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .card-head h2 { margin: 0; }
@@ -491,7 +488,7 @@ td { font-size: 15px; font-weight: 700; color: #000000; }
   stroke-width: 3.4px;
 }
 
-/* A+ Large Text Mode */
+/* Zoom In Large Text Mode */
 :root[data-large="1"] .cell span { font-size: 15px; }
 :root[data-large="1"] .cell b { font-size: clamp(30px, 6.8vw, 48px); }
 :root[data-large="1"] .gr, :root[data-large="1"] .map-meta { font-size: 16px; }
@@ -500,6 +497,10 @@ td { font-size: 15px; font-weight: 700; color: #000000; }
 :root[data-large="1"] button, :root[data-large="1"] .seg label { font-size: 16.5px; }
 :root[data-large="1"] th, :root[data-large="1"] td { font-size: 16px; }
 :root[data-large="1"] h2, :root[data-large="1"] details.card-det > summary { font-size: 22px; }
+
+
+/* === ITALIC NOTES & COLLAPSIBLE HINTS === */
+.note, summary small { font-style: italic; }
 
 </style>
 </head>
@@ -513,7 +514,7 @@ td { font-size: 15px; font-weight: 700; color: #000000; }
 <main>
   <div class="col">
     <section class="card" id="cRead" aria-live="polite">
-      <div class="card-head"><h2 id="rdTitle">Ordered data</h2><button type="button" class="aplus-btn" id="btnTextSize" aria-pressed="false">A+ Large</button></div>
+      <div class="card-head"><h2 id="rdTitle">Ordered data</h2><button type="button" class="aplus-btn" id="btnTextSize" aria-pressed="false">Zoom In</button></div>
       <div class="read">
         <div class="cell"><span>Bearing</span><b id="oBrg">—</b></div>
         <div class="cell sw"><span>Switch</span><b id="oSw">—</b></div>
@@ -586,9 +587,10 @@ td { font-size: 15px; font-weight: 700; color: #000000; }
           </div>
           <div style="margin-top:10px">
             <label class="f">Oscar (deg)<input type="number" min="0" id="oD" inputmode="decimal"></label>
+            <p class="note" style="margin:5px 0 0;font-style:italic;">For Map Data only, enter Oscar <strong>360</strong></p>
           </div>
           <details id="iniDet" class="sub-det">
-            <summary>Initial correction <small id="iniSum"> · only if passed with initial orders · </small></summary>
+            <summary>Initial correction <small id="iniSum"> · Only if passed with initial orders · </small></summary>
             <div class="crow" style="margin-top:8px">
               <div class="seg"><input type="radio" name="iln" id="ilnL" value="-1" checked><label for="ilnL">Left</label><input type="radio" name="iln" id="ilnR" value="1"><label for="ilnR">Right</label></div>
               <input type="number" min="0" id="iL" inputmode="numeric" placeholder="Line (m)" aria-label="Initial line correction in metres">
@@ -632,7 +634,7 @@ td { font-size: 15px; font-weight: 700; color: #000000; }
             <div class="seg"><input type="radio" name="ht" id="htU" value="1" checked><label for="htU">Up</label><input type="radio" name="ht" id="htD" value="-1"><label for="htD">Down</label></div>
             <input type="number" min="0" id="cH" inputmode="numeric" placeholder="Height (m), optional" aria-label="Height correction in metres">
           </div>
-          <div class="btns"><button class="go" id="bApply">Apply correction</button><button id="bUndo">Undo last</button></div>
+          <div class="btns"><button class="go" id="bApply">Apply Corrn</button><button id="bUndo">Undo Last Corrn</button></div>
           <p class="msg" id="msg"></p>
         </div>
       </details>
@@ -847,7 +849,7 @@ function save() {
     const f = {}; FIELDS().forEach(i => f[i] = $(i).value);
     const r = RADIOS().filter(i => $(i).checked);
     localStorage.setItem('sbc3', JSON.stringify({
-      S, f, r,
+      ts: Date.now(), S, f, r,
       lay: $('layDet').open, met: $('metDet').open, ini: $('iniDet').open, op: $('opDet').open, gun: $('gunDet').open, own: $('ownDet').open, initCard: $('initCardDet').open, opCorr: $('opCorrDet').open
     }));
   } catch (e) {}
@@ -894,7 +896,7 @@ function render() {
   if (ih) ip.push((rv('iht') > 0 ? 'Up ' : 'Dn ') + ih);
   $('iniSum').textContent = ip.length
     ? 'in use: ' + ip.join(' ') + (S ? '' : ' (press Compute)')
-    : ' · only if passed with initial orders · ';
+    : ' · Only if passed with initial orders · ';
 
   const tb = $('tb'); lastR = null;
   if (!S) {
@@ -1313,7 +1315,8 @@ document.querySelectorAll('#metRows input,#layRows input,#opE,#opN,input[name=mv
 document.querySelectorAll('#metRows input[type=radio],input[name=mview],input[name=mori],#iniDet input[type=radio]')
   .forEach(e => e.addEventListener('change', render));
 ['bE', 'bN', 'bH', 'opE', 'opN', 'tE', 'tN', 'tH', 'oD', 'cL', 'cR', 'cH']
-  .forEach(i => $(i).addEventListener('change', save));
+  .forEach(i => { $(i).addEventListener('change', save); $(i).addEventListener('input', save); });
+
 ['ownDet', 'initCardDet', 'opCorrDet', 'layDet', 'iniDet', 'metDet', 'opDet', 'gunDet'].forEach(id => $(id).addEventListener('toggle', save));
 
 new ResizeObserver(draw).observe($('plot'));
@@ -1335,7 +1338,20 @@ document.querySelectorAll('input[type=number]').forEach(e => {
   });
 });
 
-document.querySelectorAll('input[type=number]').forEach(e => e.value = '');
+let resumedSession = false;
+try {
+  const raw = JSON.parse(localStorage.getItem('sbc3') || 'null');
+  const fresh = raw && raw.ts && (Date.now() - raw.ts <= 2 * 60 * 60 * 1000);
+  const hasWork = raw && (raw.S || Object.values(raw.f || {}).some(v => String(v || '').trim() !== ''));
+  if (fresh && hasWork) {
+    resumedSession = load();
+  } else {
+    localStorage.removeItem('sbc3');
+  }
+} catch (e) {}
+if (!resumedSession) {
+  document.querySelectorAll('input[type=number]').forEach(e => e.value = '');
+}
 render();
 
 $('btnPlotTheme').addEventListener('click', () => {
@@ -1352,6 +1368,7 @@ $('btnPlotTheme').addEventListener('click', () => {
 (function runOpeningSplash() {
   const splashEl = $('splash');
   if (!splashEl) return;
+  if (resumedSession) { splashEl.classList.add('gone'); return; }
   let spRaf = null, spTimer = null, spEndTimer = null;
 
   function dismissSplash() {
@@ -1461,7 +1478,7 @@ $('btnTextSize').addEventListener('click', () => {
   const on = document.documentElement.getAttribute('data-large') !== '1';
   document.documentElement.setAttribute('data-large', on ? '1' : '0');
   $('btnTextSize').classList.toggle('on', on);
-  $('btnTextSize').textContent = on ? 'A+ On' : 'A+ Large';
+  $('btnTextSize').textContent = on ? 'Zoom Out' : 'Zoom In';
   $('btnTextSize').setAttribute('aria-pressed', String(on));
   try { localStorage.setItem('cp_large_text', on ? '1' : '0'); } catch {}
   draw();
@@ -1470,15 +1487,11 @@ try {
   if (localStorage.getItem('cp_large_text') === '1') {
     document.documentElement.setAttribute('data-large', '1');
     $('btnTextSize').classList.add('on');
-    $('btnTextSize').textContent = 'A+ On';
+    $('btnTextSize').textContent = 'Zoom Out';
     $('btnTextSize').setAttribute('aria-pressed', 'true');
   }
 } catch {}
 
-}
-
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
 }
 </script>
 </body>

@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#080d18">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CP Fire Control">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>CP Fire Control</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --bg: #eef2f6;
+  --panel: #ffffff;
+  --ink: #000000;
+  --mute: #1f2937;
+  --line: #64748b;
+  --olive: #0f172a;
+  --olive-ink: #ffffff;
+  --red: #c81e1e;
+  --amber: #b45309;
+  --amber-bg: #fef3c7;
+  --amber-ink: #78350f;
+  --blue: #1d4ed8;
+  --field: #ffffff;
+  --tint: #e5e7eb;
+  --ring: #cbd5e1;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-disp: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 var(--font-body);
+  overflow-x: clip;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+header {
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #ffffff;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) max(5vw, 16px) 16px;
+  border-bottom: 3px solid var(--red);
+  text-align: center;
+}
+h1 {
+  font: 700 clamp(25px, 5vw, 37px)/1.08 Georgia, "Times New Roman", "Palatino Linotype", serif;
+  margin: 0;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.hdr-sub {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px max(5vw, 16px) 20px;
+  max-width: 1240px;
+  margin: auto;
+}
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+}
+
+.col { display: grid; gap: 16px; align-content: start; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+h2 { font: 700 20px/1.1 var(--font-disp); margin: 0 0 12px; color: var(--olive); }
+h3 { font: 700 17px/1.1 var(--font-disp); margin: 14px 0 8px; color: var(--olive); }
+
+.read { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cell { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--field); }
+.cell span { display: block; font-size: 13px; color: var(--mute); }
+.cell b {
+  display: block;
+  font: 700 clamp(26px, 5.8vw, 44px)/1.05 var(--font-disp);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cell.sw b { color: var(--red); }
+.cell small { font-size: 13.5px; color: var(--mute); }
+.gr { margin: 10px 0 0; font-size: 14.5px; color: var(--mute); }
+.gr strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Map Controls & Fixed Dual-View Plot */
+.map-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.fig {
+  position: relative;
+  height: 310px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  overflow: hidden;
+}
+.fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.map-meta strong { color: var(--ink); }
+.warn-bar {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+  border: 1px solid var(--amber);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+label.f { display: block; font-size: 13px; color: var(--mute); }
+input[type=number], input[type=text] {
+  width: 100%;
+  font: 500 16px/1.1 var(--font-body);
+  padding: 10px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input.sm { padding: 8px; min-height: 40px; font-size: 16px; }
+input:disabled { opacity: 0.65; cursor: not-allowed; background: var(--tint); }
+.seg input:disabled + label { opacity: 0.6; cursor: not-allowed; }
+.locked-tag {
+  display: inline-block;
+  font: 600 12px var(--font-body);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--mute);
+  margin-left: 8px;
+  vertical-align: middle;
+}
+input:focus-visible, button:focus-visible, summary:focus-visible, .seg label:focus-within {
+  outline: 3px solid var(--red);
+  outline-offset: 1px;
+}
+
+.crow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; margin-bottom: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--olive); border-radius: 6px; overflow: hidden; flex: none; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label {
+  min-width: 56px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  font: 600 15px var(--font-body);
+  cursor: pointer;
+  color: var(--olive);
+  user-select: none;
+}
+.seg.sm label { min-width: 40px; min-height: 36px; padding: 0 9px; font-size: 13.5px; }
+.seg input:checked + label { background: var(--olive); color: var(--olive-ink); }
+
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  font: 600 15.5px var(--font-body);
+  border-radius: 6px;
+  border: 1px solid var(--olive);
+  background: transparent;
+  color: var(--olive);
+  cursor: pointer;
+}
+button.go { background: var(--red); border-color: var(--red); color: #ffffff; }
+button.x { min-height: 36px; padding: 0 10px; font-size: 14px; }
+.msg { min-height: 22px; margin: 8px 0 0; font-size: 14px; color: var(--red); }
+
+details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; }
+summary {
+  cursor: pointer;
+  font: 700 18px var(--font-disp);
+  color: var(--olive);
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: '▸';
+  display: inline-block;
+  margin-right: 7px;
+  font-size: 13px;
+  color: var(--olive);
+  transition: transform 0.15s ease;
+}
+details[open] > summary::before { transform: rotate(90deg); }
+details.card-det { border-top: 0; margin-top: 0; padding-top: 0; }
+details.card-det > summary { font-size: 20px; min-height: 36px; }
+details.card-det > .card-body { margin-top: 10px; }
+details.sub-det > summary { font-size: 16.5px; }
+summary small { font: 400 13.5px var(--font-body); color: var(--mute); margin-left: 8px; }
+
+.mrow { display: grid; grid-template-columns: 118px auto 1fr 1fr; gap: 8px; align-items: center; margin-top: 8px; }
+.mrow .rg { grid-column: 2 / 5; display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.mrow > b { font-weight: 600; font-size: 15px; }
+@media (max-width: 480px) {
+  .mrow { grid-template-columns: auto 1fr 1fr; }
+  .mrow > b { grid-column: 1 / 4; }
+  .mrow .rg { grid-column: 1 / 4; }
+}
+.lay { display: grid; grid-template-columns: 52px 1fr 1fr; gap: 8px; align-items: center; margin-top: 6px; }
+.lay b { font-weight: 600; font-size: 15px; color: var(--mute); }
+
+.log { max-width: 1240px; margin: 0 auto; padding: 0 max(5vw, 16px) 28px; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; background: var(--panel); }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { font-size: 13px; color: var(--mute); font-weight: 600; }
+td.l, th.l { text-align: left; }
+
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-variant-numeric: tabular-nums; }
+.kv dt { color: var(--mute); }
+.kv dd { margin: 0; font-weight: 600; }
+.big { font: 700 clamp(24px, 4.5vw, 34px)/1.1 var(--font-disp); color: var(--red); }
+.note { font-size: 13.5px; color: var(--mute); margin: 10px 0 0; }
+.hide { display: none !important; }
+.sub { font-size: 14px; color: var(--mute); margin: 6px 0 0; }
+
+@media (max-width: 860px) {
+  .col { display: contents; }
+  #cRead { order: 1; }
+  #cOP { order: 2; }
+  #gunCard { order: 3; }
+  #cOwn { order: 4; }
+  #cInit { order: 5; }
+}
+
+footer.app-foot {
+  max-width: 1240px;
+  margin: 4px auto 0;
+  padding: 16px max(5vw, 16px) 28px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  line-height: 1.55;
+}
+footer.app-foot .quote { font-size: 13.5px; font-style: italic; color: var(--mute); margin: 0; }
+footer.app-foot .dev { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 3px 0 0; }
+footer.app-foot .motto { font-size: 12.5px; font-weight: 700; color: var(--olive); letter-spacing: 0.08em; text-transform: uppercase; margin: 4px 0 0; }
+
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 20px;
+  max-width: min(92vw, 420px);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+dialog h2 { color: var(--red); }
+dialog p { margin: 0 0 4px; }
+
+/* === DARK TACTICAL PLOT === */
+.fig.dark-plot {
+  --field: #0b1220;
+  --panel: #0b1220;
+  --ink: #f8fafc;
+  --mute: #94a3b8;
+  --olive: #38bdf8;
+  --red: #ff5252;
+  --blue: #fbbf24;
+  --ring: #293852;
+  background: radial-gradient(circle at center, #111c30 0%, #0b1220 78%);
+  border: 1.5px solid #1e293b;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.45);
+}
+.plot-toggle {
+  min-height: 36px;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid var(--olive);
+  background: var(--olive);
+  color: var(--olive-ink);
+  cursor: pointer;
+}
+.plot-toggle.is-light {
+  background: var(--field);
+  color: var(--olive);
+}
+
+
+/* === BALLISTIC ARC OPENING SPLASH (3.5s, TAP-TO-SKIP) === */
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at 50% 42%, #132038 0%, #080d18 82%);
+  color: #f8fafc;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#splash.out { opacity: 0; transform: scale(1.03); pointer-events: none; }
+#splash.gone { display: none; }
+
+.sp-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+}
+.sp-title {
+  font: 700 clamp(24px, 6.4vw, 35px)/1.12 Georgia, "Times New Roman", "Palatino Linotype", serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 14px 0 0;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: spUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+}
+.sp-rule {
+  height: 2.5px;
+  width: 0;
+  background: linear-gradient(90deg, transparent, #dc2626 20%, #dc2626 80%, transparent);
+  margin: 10px auto 9px;
+  animation: spRule 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.8s forwards;
+}
+.sp-sub {
+  font: 600 11px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin: 0;
+  opacity: 0;
+  animation: spUp 0.5s ease 1.0s forwards;
+}
+.sp-status {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 82, 82, 0.45);
+  background: rgba(220, 38, 38, 0.14);
+  font: 700 10px/1.2 ui-monospace, "SF Mono", "Roboto Mono", monospace;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fca5a5;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.sp-status.show { opacity: 1; transform: scale(1); }
+.sp-motto {
+  font: 700 11px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  margin: 14px 0 0;
+  opacity: 0;
+  animation: spUp 0.5s ease 1.35s forwards;
+}
+.sp-skip {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom, 22px));
+  font: 600 10.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(148, 163, 184, 0.5);
+}
+
+@keyframes spUp { to { opacity: 1; transform: translateY(0); } }
+@keyframes spRule { to { width: 150px; } }
+@keyframes spRing {
+  0% { transform: scale(0.35); opacity: 0.95; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes spMuzzle {
+  0% { transform: scale(0.4); opacity: 0.95; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.muzzle-flash { transform-origin: 34px 80px; opacity: 0; }
+.muzzle-flash.fire { animation: spMuzzle 0.45s ease-out forwards; }
+.hit-ring-1 { transform-origin: 226px 80px; opacity: 0; }
+.hit-ring-2 { transform-origin: 226px 80px; opacity: 0; }
+.hit-ring-1.boom { animation: spRing 0.8s ease-out forwards; }
+.hit-ring-2.boom { animation: spRing 0.8s ease-out 0.18s forwards; }
+
+
+/* === HIGH-VISIBILITY TYPOGRAPHY & A+ LARGE TEXT MODE === */
+.card { border-width: 1.5px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.card-head h2 { margin: 0; }
+.aplus-btn {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 6px;
+  border: 1.5px solid var(--olive);
+  background: var(--field);
+  color: var(--olive);
+  cursor: pointer;
+}
+.aplus-btn.on { background: var(--olive); color: var(--olive-ink); }
+
+.cell { border-width: 1.5px; border-color: var(--line); }
+.cell span { font-size: 13.5px; font-weight: 700; color: #111827; letter-spacing: 0.01em; }
+.cell b { font-weight: 800; letter-spacing: 0.015em; }
+.cell small { font-size: 14px; font-weight: 600; color: #1f2937; }
+.gr { font-size: 15px; font-weight: 600; color: #1f2937; }
+.map-meta { font-size: 13.5px; font-weight: 600; color: #1f2937; }
+.map-meta strong { font-weight: 800; color: #000000; }
+
+label.f { font-size: 13.5px; font-weight: 700; color: #111827; margin-bottom: 3px; }
+input[type=number], input[type=text] {
+  font: 700 17px/1.1 var(--font-body);
+  border-width: 1.5px;
+  color: #000000;
+}
+input:disabled {
+  opacity: 1;
+  color: #0f172a;
+  background: #e2e8f0;
+  border-color: #94a3b8;
+}
+.seg input:disabled + label { opacity: 0.85; }
+.seg { border-width: 1.5px; }
+.seg label { font-weight: 700; }
+button { font-weight: 700; border-width: 1.5px; }
+
+th { font-size: 14px; font-weight: 700; color: #111827; }
+td { font-size: 15px; font-weight: 700; color: #000000; }
+.lay b, .mrow > b { font-weight: 700; color: #111827; }
+
+/* Crisp SVG label halos so plot numbers never blend into rings/lines */
+#plot text {
+  paint-order: stroke;
+  stroke: var(--field);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.fig.dark-plot {
+  --mute: #cbd5e1;
+  --ring: #334155;
+}
+.fig.dark-plot #plot text {
+  stroke: #0b1220;
+  stroke-width: 3.4px;
+}
+
+/* A+ Large Text Mode */
+:root[data-large="1"] .cell span { font-size: 15px; }
+:root[data-large="1"] .cell b { font-size: clamp(30px, 6.8vw, 48px); }
+:root[data-large="1"] .gr, :root[data-large="1"] .map-meta { font-size: 16px; }
+:root[data-large="1"] label.f { font-size: 15px; }
+:root[data-large="1"] input[type=number], :root[data-large="1"] input[type=text] { font-size: 19px; min-height: 48px; }
+:root[data-large="1"] button, :root[data-large="1"] .seg label { font-size: 16.5px; }
+:root[data-large="1"] th, :root[data-large="1"] td { font-size: 16px; }
+:root[data-large="1"] h2, :root[data-large="1"] details.card-det > summary { font-size: 22px; }
+
+</style>
+</head>
+<body>
+<div id="splash" role="presentation" title="Tap anywhere to skip"></div>
+<header>
+  <h1>CP Fire Control</h1>
+  <p class="hdr-sub">Gun End · Firing Data · Tactical Plot</p>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card" id="cRead" aria-live="polite">
+      <div class="card-head"><h2 id="rdTitle">Ordered data</h2><button type="button" class="aplus-btn" id="btnTextSize" aria-pressed="false">A+ Large</button></div>
+      <div class="read">
+        <div class="cell"><span>Bearing</span><b id="oBrg">—</b></div>
+        <div class="cell sw"><span>Switch</span><b id="oSw">—</b></div>
+        <div class="cell"><span>Range</span><b id="oRng">—</b></div>
+        <div class="cell"><span>Angle of sight</span><b id="oAs">—</b><small id="oAsMin"></small></div>
+      </div>
+      <p class="gr" id="oMap"></p>
+      <p class="gr">Tgt GR (OP corrected): <strong id="oGr">—</strong></p>
+      <p class="gr" id="oAimP"></p>
+
+      <div class="map-bar">
+        <div class="seg sm" role="group" aria-label="Map view">
+          <input type="radio" name="mview" id="mvTgt" value="tgt" checked><label for="mvTgt">Target area</label>
+          <input type="radio" name="mview" id="mvOvr" value="ovr"><label for="mvOvr">Overview</label>
+        </div>
+        <button type="button" class="plot-toggle" id="btnPlotTheme" aria-pressed="true">Plot: Dark</button>
+        <div class="seg sm" id="orientSeg" role="group" aria-label="Target area orientation">
+          <input type="radio" name="mori" id="moNorth" value="north" checked><label for="moNorth">North up</label>
+          <input type="radio" name="mori" id="moOt" value="ot"><label for="moOt">OP view (OT up)</label>
+        </div>
+      </div>
+      <div class="fig dark-plot" id="plotBox"><svg id="plot" role="img" aria-label="Fixed geometry tactical plot of battery, OP, target and rounds"></svg></div>
+      <div class="map-meta" id="mapMeta"></div>
+      <div class="warn-bar hide" id="mapWarn"></div>
+    </section>
+
+    <section class="card" id="gunCard">
+      <details id="gunDet" class="card-det">
+        <summary><span id="gunTitle">Gun data</span> <small id="gunSum">Conc &amp; PC</small></summary>
+        <div class="scroll" style="margin-top:10px"><table>
+          <thead id="gunHead"></thead><tbody id="gunBody"></tbody>
+        </table></div>
+        <p class="note" id="gunNote"></p>
+      </details>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" id="cOwn">
+      <details id="ownDet" class="card-det" open>
+        <summary>Basic Data<span class="locked-tag hide" data-locktag>Locked</span></summary>
+        <div class="card-body">
+          <div class="row">
+            <label class="f">Easting<input type="number" min="0" id="bE" inputmode="numeric"></label>
+            <label class="f">Northing<input type="number" min="0" id="bN" inputmode="numeric"></label>
+            <label class="f">Height (m)<input type="number" min="0" id="bH" inputmode="decimal"></label>
+          </div>
+          <details id="layDet" class="sub-det">
+            <summary>Bty layout for PC &amp; Conc <small> · Bearing and Distance from Bty centre · </small></summary>
+            <div id="layRows"></div>
+            <p class="note">Leave a gun blank to leave it out. Bty Layout will remain constant for all shots, unless changed.</p>
+          </details>
+          <details id="metDet" class="sub-det">
+            <summary>Met &amp; other corrections</summary>
+            <div id="metRows"></div>
+            <p class="note">Except C of M, other Met fields will be cleared with New Target.</p>
+          </details>
+        </div>
+      </details>
+    </section>
+
+    <section class="card" id="cInit">
+      <details id="initCardDet" class="card-det" open>
+        <summary>Initial orders from OP<span class="locked-tag hide" data-locktag>Locked</span></summary>
+        <div class="card-body">
+          <div class="row">
+            <label class="f">Tgt Easting<input type="number" min="0" id="tE" inputmode="numeric"></label>
+            <label class="f">Tgt Northing<input type="number" min="0" id="tN" inputmode="numeric"></label>
+            <label class="f">Tgt Height (m)<input type="number" min="0" id="tH" inputmode="decimal"></label>
+          </div>
+          <div style="margin-top:10px">
+            <label class="f">Oscar (deg)<input type="number" min="0" id="oD" inputmode="decimal"></label>
+          </div>
+          <details id="iniDet" class="sub-det">
+            <summary>Initial correction <small id="iniSum"> · only if passed with initial orders · </small></summary>
+            <div class="crow" style="margin-top:8px">
+              <div class="seg"><input type="radio" name="iln" id="ilnL" value="-1" checked><label for="ilnL">Left</label><input type="radio" name="iln" id="ilnR" value="1"><label for="ilnR">Right</label></div>
+              <input type="number" min="0" id="iL" inputmode="numeric" placeholder="Line (m)" aria-label="Initial line correction in metres">
+            </div>
+            <div class="crow">
+              <div class="seg"><input type="radio" name="irg" id="irgA" value="1" checked><label for="irgA">Add</label><input type="radio" name="irg" id="irgD" value="-1"><label for="irgD">Drop</label></div>
+              <input type="number" min="0" id="iR" inputmode="numeric" placeholder="Range (m)" aria-label="Initial range correction in metres">
+            </div>
+            <div class="crow">
+              <div class="seg"><input type="radio" name="iht" id="ihtU" value="1" checked><label for="ihtU">Up</label><input type="radio" name="iht" id="ihtD" value="-1"><label for="ihtD">Down</label></div>
+              <input type="number" min="0" id="iH" inputmode="numeric" placeholder="Height (m)" aria-label="Initial height correction in metres">
+            </div>
+            <p class="note" style="margin-top:0">Applied along the Oscar to the target GR before the map data is worked out, so the first data to the guns already includes it.</p>
+          </details>
+          <details id="opDet" class="sub-det">
+            <summary>OP position (optional) <small id="opSum"> · For Overview map &amp; Oscar cross-check · </small></summary>
+            <div class="row two" style="margin-top:8px">
+              <label class="f">OP Easting<input type="number" min="0" id="opE" inputmode="numeric" placeholder="optional"></label>
+              <label class="f">OP Northing<input type="number" min="0" id="opN" inputmode="numeric" placeholder="optional"></label>
+            </div>
+            <p class="note">Does not affect calculations. When entered, plots the OP on the Overview map, shows OT distance, and checks your Oscar against OP-to-Target bearing.</p>
+          </details>
+          <div class="btns"><button class="go" id="bInit">Compute initial data</button><button id="bNew">New target</button></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card" id="cOP">
+      <details id="opCorrDet" class="card-det" open>
+        <summary>OP correction</summary>
+        <div class="card-body">
+          <div class="crow">
+            <div class="seg"><input type="radio" name="ln" id="lnL" value="-1" checked><label for="lnL">Left</label><input type="radio" name="ln" id="lnR" value="1"><label for="lnR">Right</label></div>
+            <input type="number" min="0" id="cL" inputmode="numeric" placeholder="Line (m)" aria-label="Line correction in metres">
+          </div>
+          <div class="crow">
+            <div class="seg"><input type="radio" name="rg" id="rgA" value="1" checked><label for="rgA">Add</label><input type="radio" name="rg" id="rgD" value="-1"><label for="rgD">Drop</label></div>
+            <input type="number" min="0" id="cR" inputmode="numeric" placeholder="Range (m)" aria-label="Range correction in metres">
+          </div>
+          <div class="crow">
+            <div class="seg"><input type="radio" name="ht" id="htU" value="1" checked><label for="htU">Up</label><input type="radio" name="ht" id="htD" value="-1"><label for="htD">Down</label></div>
+            <input type="number" min="0" id="cH" inputmode="numeric" placeholder="Height (m), optional" aria-label="Height correction in metres">
+          </div>
+          <div class="btns"><button class="go" id="bApply">Apply correction</button><button id="bUndo">Undo last</button></div>
+          <p class="msg" id="msg"></p>
+        </div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<section class="log">
+  <h2>Rounds</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th class="l">Order</th><th>Bearing</th><th>Switch</th><th>Range</th><th>A/S</th><th>Tgt GR</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+</section>
+
+<footer class="app-foot">
+  <p class="quote"> · Precision in computation, lethality on target · </p>
+  <p class="dev">Developed By: Lt RAVI KUMAR</p>
+  <p class="dev">346 Fd Regt</p>
+  <p class="motto">Sarvatra Izzat-o-Iqbal</p>
+</footer>
+
+<dialog id="dlgNew" aria-labelledby="dlgT">
+  <h2 id="dlgT">Terminate shoot ?</h2>
+  <p>Are you sure? All data of current shoot will be lost EXCEPT Basic Data (Own GR/Ht), OP Position, Bty Layout and C of M.</p>
+  <div class="btns"><button class="go" id="dlgYes">Yes, New Target</button><button id="dlgNo" autofocus>Cancel</button></div>
+</dialog>
+
+<dialog id="dlgUndo" aria-labelledby="dlgUT">
+  <h2 id="dlgUT">Undo last correction?</h2>
+  <p id="dlgUTxt">Your last computed data will be removed.</p>
+  <div class="btns"><button class="go" id="dlgUYes">Yes, undo</button><button id="dlgUNo" autofocus>Cancel</button></div>
+</dialog>
+
+<script>
+// Shoot calculator engine v2 — UNCHANGED core CP gunnery math (pure functions, no DOM).
+const D = 180 / Math.PI;
+const n360 = x => ((x % 360) + 360) % 360;
+const n180 = x => { let d = n360(x); return d > 180 ? d - 360 : d; };
+const wrap = d => d > 50000 ? d - 100000 : d < -50000 ? d + 100000 : d; // 5-figure grid crossing
+const pol = (b, d) => ({ de: d * Math.sin(b / D), dn: d * Math.cos(b / D) });
+const toMin = x => Math.round(Math.abs(x) * 60);
+function dm(x, wrap360) {
+  let m = toMin(x); if (wrap360) m = m % (360 * 60);
+  return Math.floor(m / 60) + '° ' + String(m % 60).padStart(2, '0') + "'";
+}
+const r1 = x => Math.sign(x) * Math.round(Math.abs(x));
+
+function metSum(met = {}) {
+  let line = 0, range = 0;
+  for (const k of ['cofm', 'drift', 'rot', 'nr']) {
+    const v = met[k] || {};
+    line += v.line || 0;
+    if (k !== 'drift') range += v.range || 0;
+  }
+  return { line, range };
+}
+
+function solve(inp) {
+  const { bty, tgt, met, layout = [], corrs = [], linear = null } = inp;
+  const ini = inp.init || {};
+  const ia = pol(inp.ot, ini.ad || 0), ib = pol(inp.ot + 90, ini.lr || 0);
+  const T = { de: wrap(tgt.e - bty.e) + ia.de + ib.de, dn: wrap(tgt.n - bty.n) + ia.dn + ib.dn };
+  const tH = tgt.h + (ini.ud || 0);
+  const mapRg = Math.hypot(T.de, T.dn);
+  if (mapRg < 1) return { error: 'Target and battery GRs are the same.' };
+  const mapBg = n360(Math.atan2(T.de, T.dn) * D);
+  const ms = metSum(met);
+  const predBg = n360(mapBg + ms.line), predRg = mapRg + ms.range;
+  const p0 = pol(predBg, predRg);
+
+  let sh = { de: 0, dn: 0 }, h = tH;
+  const pts = [{ lbl: inp.initLbl || 'Initial', sh: { ...sh }, h, ot: inp.ot }];
+  for (const c of corrs) {
+    const a = pol(c.ot, c.ad || 0), b = pol(c.ot + 90, c.lr || 0);
+    sh = { de: sh.de + a.de + b.de, dn: sh.dn + a.dn + b.dn }; h += c.ud || 0;
+    pts.push({ lbl: c.lbl, sh: { ...sh }, h, ot: c.ot });
+  }
+
+  let prevMin = null;
+  const rounds = pts.map((p, i) => {
+    const P = { de: p0.de + p.sh.de, dn: p0.dn + p.sh.dn };
+    const G = { de: T.de + p.sh.de, dn: T.dn + p.sh.dn };
+    const bg = n360(Math.atan2(P.de, P.dn) * D), rg = Math.hypot(P.de, P.dn);
+    const gRg = Math.hypot(G.de, G.dn);
+    const as = gRg < 1e-6 ? 0 : Math.atan((p.h - bty.h) / gRg) * D;
+    const bgMin = toMin(bg) % 21600;
+    let sw = null;
+    if (prevMin != null) {
+      let d = bgMin - prevMin;
+      if (d > 10800) d -= 21600;
+      if (d < -10800) d += 21600;
+      sw = d;
+    }
+    prevMin = bgMin;
+    return {
+      i: i + 1, lbl: p.lbl, ot: p.ot, bg, rg, as, h: p.h, swMin: sw,
+      aimE: bty.e + P.de, aimN: bty.n + P.dn, gE: bty.e + G.de, gN: bty.n + G.dn, G, P
+    };
+  });
+
+  const last = rounds[rounds.length - 1];
+  const guns = layout.map((g, i) => {
+    if (!(g && isFinite(g.bg) && isFinite(g.dist) && g.dist > 0)) return null;
+    const ang = (mapBg - g.bg) / D;
+    const pc = -g.dist * Math.cos(ang), conc = Math.atan(g.dist * Math.sin(ang) / mapRg) * D;
+    return { gun: i + 1, conc, pc };
+  });
+
+  let lin = null;
+  if (linear && linear.len > 0 && isFinite(linear.bg)) {
+    const I = (linear.bg - last.bg) / D, step = linear.len / 5;
+    lin = [0, 1, 2, 3, 4, 5].map(k => {
+      const off = linear.len / 2 - k * step, q = pol(linear.bg, off);
+      return {
+        pt: k + 1, off, conc: Math.atan(off * Math.sin(I) / last.rg) * D, rg: off * Math.cos(I),
+        gE: last.gE + q.de, gN: last.gN + q.dn
+      };
+    });
+  }
+
+  const gunData = [0, 1, 2, 3, 4, 5].map(i => {
+    const g = guns[i], l = lin ? lin[i] : null;
+    if (!g && !l) return null;
+    const conc = (g ? g.conc : 0) + (l ? l.conc : 0), rgc = (g ? g.pc : 0) + (l ? l.rg : 0);
+    return {
+      gun: i + 1, layoutConc: g ? g.conc : null, pc: g ? g.pc : null,
+      linConc: l ? l.conc : null, linRg: l ? l.rg : null,
+      bg: n360(last.bg + conc), rg: last.rg + rgc
+    };
+  }).filter(Boolean);
+
+  const datum = {
+    line: n180(last.bg - mapBg), range: last.rg - mapRg,
+    lineExDrift: n180(last.bg - mapBg - ((met && met.drift && met.drift.line) || 0))
+  };
+
+  return {
+    mapBg, mapRg, mapAs: Math.atan((tH - bty.h) / mapRg) * D,
+    tgtE: bty.e + T.de, tgtN: bty.n + T.dn, tgtH: tH,
+    predBg, predRg, met: ms, rounds, last, guns, lin, gunData, datum
+  };
+}
+
+{
+const $ = id => document.getElementById(id);
+const num = id => {
+  const v = $(id).value.trim();
+  if (v === '') return NaN;
+  const n = Number(v);
+  return isNaN(n) ? NaN : Math.max(0, n);
+};
+const num0 = id => { const v = num(id); return isNaN(v) ? 0 : v; };
+const rv = name => +document.querySelector('input[name="' + name + '"]:checked').value;
+const gr = x => String(Math.round(((x % 100000) + 100000) % 100000) % 100000).padStart(5, '0');
+const sgn = x => { const v = r1(x); return v > 0 ? '+' + v : v < 0 ? '−' + Math.abs(v) : '0'; };
+const ML = x => toMin(x) === 0 ? 'Nil' : (x > 0 ? 'M ' : 'L ') + dm(x);
+const asTxt = a => toMin(a) === 0 ? "0° 00'" : dm(a) + (a > 0 ? ' E' : ' D');
+const swTxt = m => m == null ? '—' : m === 0 ? 'Nil' : (m > 0 ? 'M ' : 'L ') + dm(m / 60);
+const mapView = () => document.querySelector('input[name=mview]:checked').value;
+const mapOri = () => document.querySelector('input[name=mori]:checked').value;
+
+let S = null, lastR = null;
+
+// Build met rows and layout rows
+const MET = [['cofm', 'C of M', 1], ['drift', 'Drift', 0], ['rot', 'Rotation of Earth', 1], ['nr', 'Non-rigidity', 1]];
+$('metRows').innerHTML = MET.map(([k, l, r]) =>
+  '<div class="mrow"><b>' + l + '</b>' +
+  '<div class="seg sm"><input type="radio" name="ml_' + k + '" id="ml_' + k + 'M" value="1" checked><label for="ml_' + k + 'M">M</label><input type="radio" name="ml_' + k + '" id="ml_' + k + 'L" value="-1"><label for="ml_' + k + 'L">L</label></div>' +
+  '<input class="sm" type="number" min="0" id="md_' + k + '" inputmode="decimal" placeholder="deg" aria-label="' + l + ' line degrees">' +
+  '<input class="sm" type="number" min="0" id="mm_' + k + '" inputmode="decimal" placeholder="min" aria-label="' + l + ' line minutes">' +
+  (r ? '<div class="rg"><div class="seg sm"><input type="radio" name="mr_' + k + '" id="mr_' + k + 'A" value="1" checked><label for="mr_' + k + 'A">Add</label><input type="radio" name="mr_' + k + '" id="mr_' + k + 'D" value="-1"><label for="mr_' + k + 'D">Drop</label></div>' +
+  '<input class="sm" type="number" min="0" id="mg_' + k + '" inputmode="numeric" placeholder="range (m)" aria-label="' + l + ' range metres"></div>' : '') +
+  '</div>'
+).join('');
+
+$('layRows').innerHTML = '<div class="lay"><b>Gun</b><b>Bearing (deg)</b><b>Distance (m)</b></div>' +
+  [1, 2, 3, 4, 5, 6].map(i =>
+    '<div class="lay"><b>No ' + i + '</b>' +
+    '<input class="sm" type="number" min="0" id="lb' + i + '" inputmode="decimal" aria-label="Gun ' + i + ' bearing">' +
+    '<input class="sm" type="number" min="0" id="ld' + i + '" inputmode="numeric" aria-label="Gun ' + i + ' distance"></div>'
+  ).join('');
+
+function readMet() {
+  const o = {};
+  MET.forEach(([k, , r]) => {
+    o[k] = { line: rv('ml_' + k) * (num0('md_' + k) + num0('mm_' + k) / 60) };
+    if (r) o[k].range = rv('mr_' + k) * num0('mg_' + k);
+  });
+  return o;
+}
+function readLayout() {
+  return [1, 2, 3, 4, 5, 6].map(i => {
+    const b = num('lb' + i), d = num('ld' + i);
+    return isNaN(b) || isNaN(d) || d <= 0 ? null : { bg: b, dist: d };
+  });
+}
+function readOp() {
+  const e = num('opE'), n = num('opN');
+  if (isNaN(e) || isNaN(n)) return null;
+  if (e === 0 && n === 0) return null;
+  return { e, n };
+}
+function oscar() { return num('oD'); }
+function say(t) { $('msg').textContent = t; }
+
+// Persistence
+const FIELDS = () => [...document.querySelectorAll('input[type=number],input[type=text]')].map(e => e.id);
+const RADIOS = () => [...document.querySelectorAll('input[type=radio]')].map(e => e.id);
+function save() {
+  try {
+    const f = {}; FIELDS().forEach(i => f[i] = $(i).value);
+    const r = RADIOS().filter(i => $(i).checked);
+    localStorage.setItem('sbc3', JSON.stringify({
+      S, f, r,
+      lay: $('layDet').open, met: $('metDet').open, ini: $('iniDet').open, op: $('opDet').open, gun: $('gunDet').open, own: $('ownDet').open, initCard: $('initCardDet').open, opCorr: $('opCorrDet').open
+    }));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem('sbc3') || 'null');
+    if (!d) return false;
+    Object.entries(d.f || {}).forEach(([i, v]) => { if ($(i)) $(i).value = v; });
+    (d.r || []).forEach(i => { if ($(i)) $(i).checked = true; });
+    S = d.S || null;
+    $('layDet').open = !!d.lay; $('metDet').open = !!d.met;
+    $('iniDet').open = !!d.ini; $('opDet').open = !!d.op; $('gunDet').open = !!d.gun;
+    $('ownDet').open = d.own !== false; $('initCardDet').open = d.initCard !== false; $('opCorrDet').open = d.opCorr !== false;
+    return true;
+  } catch (e) { return false; }
+}
+
+function setLocked(locked) {
+  document.querySelectorAll('#cOwn input, #cInit input').forEach(el => {
+    el.disabled = locked;
+  });
+  $('bInit').disabled = locked;
+  document.querySelectorAll('[data-locktag]').forEach(el => el.classList.toggle('hide', !locked));
+}
+
+function render() {
+  setLocked(!!S);
+  $('orientSeg').classList.toggle('hide', mapView() !== 'tgt');
+
+  const met = readMet(), ms = metSum(met);
+  if ($('metSum')) {
+    $('metSum').textContent = (toMin(ms.line) || r1(ms.range))
+      ? 'in use: line ' + ML(ms.line) + ', range ' + sgn(ms.range) + ' m'
+      : 'blank = 0, no effect';
+  }
+
+  const opPos = readOp();
+  $('opSum').textContent = opPos ? 'GR E ' + gr(opPos.e) + ' N ' + gr(opPos.n) : ' · For Overview map & Oscar cross-check · ';
+
+  const il = Math.abs(num0('iL')), ir = Math.abs(num0('iR')), ih = Math.abs(num0('iH')), ip = [];
+  if (il) ip.push((rv('iln') < 0 ? 'L ' : 'R ') + il);
+  if (ir) ip.push((rv('irg') > 0 ? 'Ad ' : 'Dp ') + ir);
+  if (ih) ip.push((rv('iht') > 0 ? 'Up ' : 'Dn ') + ih);
+  $('iniSum').textContent = ip.length
+    ? 'in use: ' + ip.join(' ') + (S ? '' : ' (press Compute)')
+    : ' · only if passed with initial orders · ';
+
+  const tb = $('tb'); lastR = null;
+  if (!S) {
+    $('rdTitle').textContent = 'Ordered data';
+    ['oBrg', 'oSw', 'oRng', 'oAs', 'oGr'].forEach(i => $(i).textContent = '—');
+    ['oAsMin', 'oMap', 'oAimP', 'mapMeta'].forEach(i => $(i).textContent = '');
+    $('mapWarn').classList.add('hide');
+    tb.innerHTML = '';
+    $('gunCard').classList.add('hide');
+    draw(); save(); return;
+  }
+
+  const R = solve({
+    bty: S.bty, tgt: S.tgt, ot: S.ot0, init: S.init, initLbl: S.initLbl,
+    met, layout: readLayout(), corrs: S.corrs, linear: null
+  });
+  if (R.error) { say(R.error); save(); return; }
+  lastR = R;
+
+  tb.innerHTML = R.rounds.map(r =>
+    '<tr><td>' + r.i + '</td><td class="l">' + r.lbl + '</td><td>' + dm(r.bg, 1) +
+    '</td><td>' + swTxt(r.swMin) + '</td><td>' + r1(r.rg) + '</td><td>' + asTxt(r.as) +
+    '</td><td>' + gr(r.gE) + ' ' + gr(r.gN) + '</td></tr>'
+  ).reverse().join('');
+
+  const L = R.last, n = R.rounds.length;
+  $('rdTitle').textContent = n === 1 ? 'Ordered data · initial' : 'Ordered data · round ' + n + ' (' + L.lbl + ')';
+  $('oBrg').textContent = dm(L.bg, 1);
+  $('oSw').textContent = swTxt(L.swMin);
+  $('oRng').textContent = r1(L.rg) + ' m';
+  $('oAs').textContent = asTxt(L.as);
+  $('oAsMin').textContent = toMin(L.as) + ' min ' + (L.as >= 0 ? 'elevation' : 'depression');
+  $('oGr').textContent = 'E ' + gr(L.gE) + '  N ' + gr(L.gN) + '  Ht ' + r1(L.h);
+
+  const metOn = toMin(ms.line) || r1(ms.range);
+  $('oMap').innerHTML = 'Map data: <strong>' + dm(R.mapBg, 1) + '</strong>, <strong>' + r1(R.mapRg) + ' m</strong>' +
+    (metOn ? ' · Predicted: <strong>' + dm(R.predBg, 1) + '</strong>, <strong>' + r1(R.predRg) + ' m</strong>' : '');
+  $('oAimP').innerHTML = metOn ? 'As-fired aim point GR: <strong>E ' + gr(L.aimE) + '  N ' + gr(L.aimN) + '</strong>' : '';
+
+  renderGuns(R);
+  draw();
+  save();
+}
+
+function renderGuns(R) {
+  if (!R.gunData.length) {
+    $('gunCard').classList.add('hide');
+    $('gunHead').innerHTML = ''; $('gunBody').innerHTML = '';
+    $('gunSum').textContent = 'Conc & PC';
+    $('gunNote').textContent = '';
+    return;
+  }
+  $('gunCard').classList.remove('hide');
+  $('gunTitle').textContent = 'Gun data';
+  $('gunSum').textContent = R.gunData.length + ' gun' + (R.gunData.length > 1 ? 's' : '') + ' · tap to expand';
+  $('gunHead').innerHTML = '<tr><th class="l">Gun</th><th>Conc</th><th>PC (m)</th></tr>';
+  $('gunBody').innerHTML = R.gunData.map(g =>
+    '<tr><td class="l">No ' + g.gun + '</td><td>' + (g.layoutConc == null ? '—' : ML(g.layoutConc)) +
+    '</td><td>' + (g.pc == null ? '—' : sgn(g.pc)) + '</td></tr>'
+  ).join('');
+  $('gunNote').textContent = 'Conc: M = more, L = less bearing. PC: + add, − drop.';
+}
+
+function compute(q) {
+  const v = ['bE', 'bN', 'bH', 'tE', 'tN', 'tH'].map(num), ot = oscar();
+  if (v.some(isNaN)) { say('Fill in own GR and height, and the target GR and height.'); return; }
+  if (isNaN(ot)) { say('Enter the Oscar.'); return; }
+  const [be, bn, bh, te, tn, th] = v;
+  const il = Math.abs(num0('iL')), ir = Math.abs(num0('iR')), ih = Math.abs(num0('iH'));
+  const ils = rv('iln'), irs = rv('irg'), ihs = rv('iht'), ip = [];
+  if (il) ip.push((ils < 0 ? 'L ' : 'R ') + il);
+  if (ir) ip.push((irs > 0 ? 'Ad ' : 'Dp ') + ir);
+  if (ih) ip.push((ihs > 0 ? 'Up ' : 'Dn ') + ih);
+  S = {
+    bty: { e: be, n: bn, h: bh }, tgt: { e: te, n: tn, h: th }, ot0: ot,
+    init: { lr: il * ils, ad: ir * irs, ud: ih * ihs },
+    initLbl: ip.length ? 'Initial (' + ip.join(' ') + ')' : 'Initial', corrs: []
+  };
+  say(''); render();
+  if (lastR == null) { S = null; render(); return; }
+  if (!q) $('cL').focus();
+}
+
+function apply(q) {
+  if (!S) { say('Compute the initial data first.'); return; }
+  const ot = oscar(); if (isNaN(ot)) { say('Enter the Oscar.'); return; }
+  const l = Math.abs(num0('cL')), r = Math.abs(num0('cR')), h = Math.abs(num0('cH'));
+  if (!l && !r && !h) { say('Enter at least one correction.'); return; }
+  const ls = rv('ln'), rs = rv('rg'), hs = rv('ht'), parts = [];
+  if (l) parts.push((ls < 0 ? 'L ' : 'R ') + l);
+  if (r) parts.push((rs > 0 ? 'Ad ' : 'Dp ') + r);
+  if (h) parts.push((hs > 0 ? 'Up ' : 'Dn ') + h);
+  const prevOt = S.corrs.length ? S.corrs[S.corrs.length - 1].ot : S.ot0;
+  if (Math.abs(ot - prevOt) > 1e-9) parts.push('(Oscar ' + r1(n360(ot)) + '°)');
+  S.corrs.push({ lr: l * ls, ad: r * rs, ud: h * hs, ot, lbl: parts.join(' ') });
+  ['cL', 'cR', 'cH'].forEach(i => $(i).value = '');
+  say(''); render();
+  if (!q) $('cL').focus();
+}
+
+
+// ==================== UPGRADED FIXED-GEOMETRY MAP ====================
+function draw() {
+  const svg = $('plot'), W = svg.clientWidth || 340, H = svg.clientHeight || 310, R = lastR;
+  const meta = $('mapMeta'), warn = $('mapWarn');
+  if (!R) {
+    svg.innerHTML = '<text x="50%" y="50%" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">Fixed target plot appears here</text>';
+    meta.innerHTML = ''; warn.classList.add('hide'); return;
+  }
+
+  const P = R.rounds;
+  const ot0 = S.ot0;
+  const lot = P[P.length - 1].ot;
+  let apexDeg = Math.abs(n360(R.mapBg) - n360(lot));
+  if (apexDeg > 180) apexDeg = 360 - apexDeg;
+  if (apexDeg > 90) apexDeg = 180 - apexDeg;
+  const opPos = readOp();
+
+  // Compute warnings & metadata (Apex angle, OP cross-check, 1600 m range shift)
+  const warnings = [];
+  let opRel = null, otDist = null, opCheckBg = null;
+  if (opPos) {
+    const opDe = wrap(opPos.e - S.bty.e), opDn = wrap(opPos.n - S.bty.n);
+    opRel = { x: opDe, y: opDn };
+    const tDe = R.rounds[0].G.de, tDn = R.rounds[0].G.dn;
+    otDist = Math.hypot(tDe - opDe, tDn - opDn);
+    if (otDist >= 1) {
+      opCheckBg = n360(Math.atan2(tDe - opDe, tDn - opDn) * D);
+      const diff = Math.abs(n180(opCheckBg - ot0));
+      if (diff > 2) {
+        warnings.push('Oscar check: OP-to-TGT bearing is ' + dm(opCheckBg, 1) + ' (entered Oscar ' + r1(n360(ot0)) + '°, diff ' + diff.toFixed(1) + '°).');
+      }
+    }
+  }
+
+  // Cumulative range correction along OT
+  let cumAd = 0;
+  S.corrs.forEach(c => { cumAd += Math.abs(c.ad || 0); });
+  const netShiftDe = R.last.G.de - P[0].G.de, netShiftDn = R.last.G.dn - P[0].G.dn;
+  const netRangeAlongOt = Math.abs(netShiftDe * Math.sin(lot / D) + netShiftDn * Math.cos(lot / D));
+  if (netRangeAlongOt > 1600 || cumAd > 1600) {
+    warnings.push('Large range correction (> 1600 m) — verify Target GR or re-indicate target.');
+  }
+
+  const otFactor = 17 * (R.mapRg / 1000);
+  meta.innerHTML =
+    '<span>Apex (Angle T): <strong>' + dm(apexDeg) + '</strong></span>' +
+    '<span>OT Factor: <strong>' + otFactor.toFixed(1) + '</strong></span>' +
+    (otDist != null ? '<span>OT dist: <strong>' + r1(otDist) + ' m</strong></span>' : '') +
+    '<span>Fixed BT: <strong>' + dm(R.mapBg, 1) + '</strong></span>' +
+    '<span>Fixed OT: <strong>' + r1(n360(lot)) + '°</strong></span>';
+
+  if (warnings.length) {
+    warn.innerHTML = warnings.join('<br>');
+    warn.classList.remove('hide');
+  } else {
+    warn.classList.add('hide');
+  }
+
+  if (mapView() === 'ovr') {
+    drawOverview(svg, W, H, R, opRel, otDist, lot, apexDeg);
+  } else {
+    drawTargetArea(svg, W, H, R, lot);
+  }
+}
+
+function drawTargetArea(svg, W, H, R, lot) {
+  const P = R.rounds, o = P[0].G; // Fixed Target at (0,0)
+  const lin = null;
+  const otUp = mapOri() === 'ot';
+  const rotDeg = otUp ? -lot : 0;
+  const rad = (otUp ? lot : 0) / D, cR = Math.cos(rad), sR = Math.sin(rad);
+
+  // Rotate (dx, dy) so bearing `lot` points straight UP (+y) and `lot + 90°` points RIGHT (+x)
+  const rotPt = (dx, dy) => ({
+    x: dx * cR - dy * sR,
+    y: dx * sR + dy * cR
+  });
+
+  // Dynamic bracketing fall of shot vs FIXED TARGET (0,0):
+  // Target stays unnumbered Red circle; each shot k plots at -(C_k + ... + C_N)
+  // so every step matches the exact gun shift and repeated corrections space out truthfully.
+  const shots = new Array(S.corrs.length);
+  let cumDe = 0, cumDn = 0;
+  for (let k = S.corrs.length - 1; k >= 0; k--) {
+    const c = S.corrs[k];
+    const a = pol(c.ot, c.ad || 0);
+    const b = pol(c.ot + 90, c.lr || 0);
+    cumDe += a.de + b.de;
+    cumDn += a.dn + b.dn;
+    const rp = rotPt(-cumDe, -cumDn);
+    shots[k] = { x: rp.x, y: rp.y, num: k + 1 };
+  }
+  const lp = lin ? lin.map(q => {
+    const L = R.last;
+    const dxAlign = L.G.de - (L.gE - S.bty.e), dyAlign = L.G.dn - (L.gN - S.bty.n);
+    const rpt = rotPt((q.gE - S.bty.e + dxAlign) - o.de, (q.gN - S.bty.n + dyAlign) - o.dn);
+    return { x: rpt.x, y: rpt.y, pt: q.pt };
+  }) : [];
+
+  let span = 220;
+  [...shots, ...lp].forEach(p => {
+    span = Math.max(span, Math.abs(p.x) * 1.3, Math.abs(p.y) * 1.3);
+  });
+  const k = Math.min(W, H) / 2 / span * 0.84;
+  const cx = W / 2, cy = H / 2;
+  const X = p => cx + p.x * k, Y = p => cy - p.y * k;
+
+  let g = '<defs>' +
+    '<marker id="arrStep" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+    '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--mute)"/></marker>' +
+    '<marker id="arrOtF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+    '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)"/></marker>' +
+    '<marker id="arrBtF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+    '<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--olive)"/></marker>' +
+    '</defs>';
+
+  // Faint bracket rings around FIXED Target (cx, cy)
+  const rings = span <= 500 ? [100, 200, 400] : span <= 1200 ? [200, 400, 800] : [400, 800, 1600];
+  rings.forEach(radM => {
+    const px = radM * k;
+    if (px > 14 && px < Math.max(W, H) * 0.65) {
+      g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + px.toFixed(1) + '" fill="none" stroke="var(--ring)" stroke-width="1" stroke-dasharray="3 3"/>';
+      g += '<text x="' + (cx + px + 3).toFixed(1) + '" y="' + (cy + 12).toFixed(1) + '" font-size="11.5" font-weight="700" fill="var(--mute)">' + radM + 'm</text>';
+    }
+  });
+
+  // FIXED BT line & FIXED OT line passing strictly through centre (cx, cy) — never move!
+  const rayLen = Math.min(W, H) * 0.43;
+  const closeLines = Math.abs(n180(R.mapBg - lot)) < 15;
+  const fixedLine = (deg, col, marker, lbl, lenMul, sideFlip) => {
+    const ang = (deg + rotDeg) / D;
+    const Lr = rayLen * (lenMul || 1);
+    const dx = Math.sin(ang) * Lr, dy = -Math.cos(ang) * Lr;
+    const x1 = cx - dx, y1 = cy - dy, x2 = cx + dx, y2 = cy + dy;
+    let out = '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + col + '" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#' + marker + ')" opacity="0.85"/>';
+    const lx = x2 + (sideFlip ? (dx >= 0 ? -24 : 6) : (dx >= 0 ? 6 : -26));
+    const ly = y2 + (dy >= 0 ? 12 : -5);
+    out += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="12.5" font-weight="800" fill="' + col + '">' + lbl + '</text>';
+    return out;
+  };
+  g += fixedLine(R.mapBg, 'var(--olive)', 'arrBtF', 'BT', closeLines ? 0.82 : 1, closeLines);
+  g += fixedLine(lot, 'var(--red)', 'arrOtF', otUp ? 'OT (Add↑)' : 'OT', 1, false);
+
+  // Fixed Target as RED CIRCLE at centre (cx, cy) — never numbered
+  g += '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="var(--red)" stroke="var(--panel)" stroke-width="1.8"/>';
+  g += '<text x="' + (cx + 10) + '" y="' + (cy + 4) + '" font-size="12.5" font-weight="800" fill="var(--red)">TGT</text>';
+
+  // Linear points (if LIN mode)
+  if (lp.length) {
+    g += '<polyline fill="none" stroke="var(--olive)" stroke-width="2.6" points="' + lp.map(p => X(p).toFixed(1) + ',' + Y(p).toFixed(1)).join(' ') + '"/>';
+    g += lp.map(p =>
+      '<rect x="' + (X(p) - 4).toFixed(1) + '" y="' + (Y(p) - 4).toFixed(1) + '" width="8" height="8" fill="var(--olive)"/>' +
+      (p.pt === 1 || p.pt === 6 ? '<text x="' + (X(p) + 7).toFixed(1) + '" y="' + (Y(p) + 14).toFixed(1) + '" font-size="11.5" fill="var(--olive)" font-weight="700">P' + p.pt + '</text>' : '')
+    ).join('');
+  }
+
+  // Dashed sequence 1 -> 2 -> 3... showing shots converging toward TGT
+  for (let i = 1; i < shots.length; i++) {
+    const a = shots[i - 1], b = shots[i];
+    const x1 = X(a), y1 = Y(a), x2 = X(b), y2 = Y(b);
+    const distPx = Math.hypot(x2 - x1, y2 - y1);
+    if (distPx > 8) {
+      const shrink = 8 / distPx;
+      const ex = x2 - (x2 - x1) * shrink, ey = y2 - (y2 - y1) * shrink;
+      g += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '" stroke="var(--mute)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrStep)"/>';
+    }
+  }
+
+  // Group coincident shots (< 6 px) into concentric ring + combined label (e.g. "1, 3"),
+  // and pick non-colliding label offsets for close shots.
+  const groups = [];
+  shots.forEach((p, i) => {
+    const px = X(p), py = Y(p), isLast = i === shots.length - 1;
+    let grp = groups.find(gr => Math.hypot(gr.x - px, gr.y - py) < 6);
+    if (!grp) {
+      grp = { x: px, y: py, nums: [], hasLast: false };
+      groups.push(grp);
+    }
+    grp.nums.push(p.num);
+    if (isLast) grp.hasLast = true;
+  });
+  const placedLabels = [{ x: cx + 10, y: cy + 4 }];
+  const offsets = [[9, -6, 'start'], [9, 15, 'start'], [-9, -6, 'end'], [-9, 15, 'end']];
+  groups.forEach(grp => {
+    const x = grp.x, y = grp.y, lbl = grp.nums.join(', ');
+    if (grp.nums.length > 1) {
+      g += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (grp.hasLast ? 9.5 : 8.5) + '" fill="none" stroke="var(--ink)" stroke-width="1" opacity="0.55"/>';
+    }
+    g += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (grp.hasLast ? 6.5 : 5) + '" fill="' + (grp.hasLast ? 'var(--blue)' : 'var(--panel)') + '" stroke="var(--ink)" stroke-width="1.5"/>';
+    let best = offsets[0], bestMin = -1;
+    for (const off of offsets) {
+      const lx = x + off[0], ly = y + off[1];
+      let minD = Infinity;
+      for (const pl of placedLabels) minD = Math.min(minD, Math.hypot(lx - pl.x, ly - pl.y));
+      if (minD > bestMin) { bestMin = minD; best = off; }
+      if (minD >= 22) break;
+    }
+    placedLabels.push({ x: x + best[0], y: y + best[1] });
+    g += '<text x="' + (x + best[0]).toFixed(1) + '" y="' + (y + best[1]).toFixed(1) + '" text-anchor="' + best[2] + '" font-size="13.5" font-weight="800" fill="var(--ink)">' + lbl + '</text>';
+  });
+
+  // Compass North Indicator (rotates accurately in OP View)
+  g += '<g transform="translate(' + (W - 26) + ',28) rotate(' + rotDeg.toFixed(1) + ')">' +
+    '<line x1="0" y1="12" x2="0" y2="-10" stroke="var(--ink)" stroke-width="1.6"/>' +
+    '<polygon points="0,-14 -4,-6 4,-6" fill="var(--ink)"/>' +
+    '<text x="0" y="23" text-anchor="middle" fill="var(--mute)" font-size="11" font-weight="700">N</text></g>';
+
+  // Top-left label
+  g += '<text x="12" y="20" font-size="12" font-weight="700" fill="var(--olive)">Fall of shot vs TGT · ' + (otUp ? 'OP view (Add ↑, Right →)' : 'North up') + '</text>';
+
+  // Scale bar
+  const bar = Math.max(50, Math.round(span / 2 / 50) * 50);
+  g += '<line x1="14" y1="' + (H - 14) + '" x2="' + (14 + bar * k).toFixed(1) + '" y2="' + (H - 14) + '" stroke="var(--ink)" stroke-width="2"/>';
+  g += '<text x="14" y="' + (H - 21) + '" font-size="12" fill="var(--mute)">' + bar + ' m</text>';
+
+  svg.innerHTML = g;
+}
+
+function drawOverview(svg, W, H, R, opRel, otDist, lot, apexDeg) {
+  // Fixed Overview: Battery at (0,0), Target at (T.de, T.dn), optional OP at opRel
+  const tgt = { x: R.rounds[0].G.de, y: R.rounds[0].G.dn };
+  const bty = { x: 0, y: 0 };
+  const pts = [bty, tgt];
+
+  // If no OP GR entered, create a reference tail point along reverse OT for framing
+  const otTail = opRel || {
+    x: tgt.x - Math.sin(lot / D) * (R.mapRg * 0.45),
+    y: tgt.y - Math.cos(lot / D) * (R.mapRg * 0.45)
+  };
+  pts.push(otTail);
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  pts.forEach(p => {
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+  });
+
+  const pad = 42;
+  const rngX = Math.max(maxX - minX, 500), rngY = Math.max(maxY - minY, 500);
+  const k = Math.min((W - 2 * pad) / rngX, (H - 2 * pad) / rngY);
+  const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+  const X = p => W / 2 + (p.x - midX) * k, Y = p => H / 2 - (p.y - midY) * k;
+
+  const bx = X(bty), by = Y(bty), tx = X(tgt), ty = Y(tgt), ox = X(otTail), oy = Y(otTail);
+
+  let g = '<text x="' + (W - 14) + '" y="22" text-anchor="end" fill="var(--mute)" font-size="12.5" font-weight="700">N ↑</text>';
+  g += '<text x="12" y="20" font-size="12" font-weight="700" fill="var(--olive)">Fixed Overview · Apex ' + dm(apexDeg) + '</text>';
+
+  // BT Line (BTY -> TGT)
+  g += '<line x1="' + bx.toFixed(1) + '" y1="' + by.toFixed(1) + '" x2="' + tx.toFixed(1) + '" y2="' + ty.toFixed(1) + '" stroke="var(--olive)" stroke-width="2"/>';
+  // OT Line (OP -> TGT)
+  g += '<line x1="' + ox.toFixed(1) + '" y1="' + oy.toFixed(1) + '" x2="' + tx.toFixed(1) + '" y2="' + ty.toFixed(1) + '" stroke="var(--red)" stroke-width="2" stroke-dasharray="' + (opRel ? 'none' : '6 4') + '"/>';
+
+  // Battery marker (triangle)
+  g += '<polygon points="' + bx.toFixed(1) + ',' + (by - 8).toFixed(1) + ' ' + (bx - 7).toFixed(1) + ',' + (by + 6).toFixed(1) + ' ' + (bx + 7).toFixed(1) + ',' + (by + 6).toFixed(1) + '" fill="var(--olive)" stroke="var(--panel)" stroke-width="1.2"/>';
+  g += '<text x="' + (bx + 9).toFixed(1) + '" y="' + (by + 4).toFixed(1) + '" font-size="12" font-weight="700" fill="var(--olive)">BTY</text>';
+
+  // OP marker (diamond if GR entered, otherwise label "to OP")
+  if (opRel) {
+    g += '<polygon points="' + ox.toFixed(1) + ',' + (oy - 7).toFixed(1) + ' ' + (ox + 7).toFixed(1) + ',' + oy.toFixed(1) + ' ' + ox.toFixed(1) + ',' + (oy + 7).toFixed(1) + ' ' + (ox - 7).toFixed(1) + ',' + oy.toFixed(1) + '" fill="var(--blue)" stroke="var(--panel)" stroke-width="1.2"/>';
+    g += '<text x="' + (ox + 9).toFixed(1) + '" y="' + (oy + 4).toFixed(1) + '" font-size="12" font-weight="700" fill="var(--blue)">OP</text>';
+  } else {
+    g += '<text x="' + (ox + 6).toFixed(1) + '" y="' + (oy + 4).toFixed(1) + '" font-size="11.5" font-weight="600" fill="var(--red)">to OP</text>';
+  }
+
+  // Target marker
+  g += '<circle cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="6" fill="var(--red)" stroke="var(--panel)" stroke-width="1.5"/>';
+  g += '<text x="' + (tx + 9).toFixed(1) + '" y="' + (ty + 4).toFixed(1) + '" font-size="12" font-weight="700" fill="var(--ink)">TGT</text>';
+
+  // Scale bar (km or m)
+  const rawBar = (W * 0.25) / k;
+  const barM = rawBar >= 1000 ? Math.max(1000, Math.round(rawBar / 1000) * 1000) : Math.max(200, Math.round(rawBar / 100) * 100);
+  const barLbl = barM >= 1000 ? (barM / 1000) + ' km' : barM + ' m';
+  g += '<line x1="14" y1="' + (H - 14) + '" x2="' + (14 + barM * k).toFixed(1) + '" y2="' + (H - 14) + '" stroke="var(--ink)" stroke-width="2"/>';
+  g += '<text x="14" y="' + (H - 21) + '" font-size="12" fill="var(--mute)">' + barLbl + '</text>';
+
+  svg.innerHTML = g;
+}
+
+// Event wiring
+$('bInit').onclick = () => compute();
+$('bApply').onclick = () => apply();
+
+$('bUndo').onclick = () => {
+  if (!S || !S.corrs.length) { say(S ? 'No OP correction to undo.' : 'Compute the initial data first.'); return; }
+  const c = S.corrs[S.corrs.length - 1];
+  $('dlgUTxt').textContent = 'Your last computed data (round ' + (S.corrs.length + 1) + ': ' + c.lbl + ') will be removed, and the data will go back to round ' + S.corrs.length + '.';
+  const d = $('dlgUndo');
+  if (d.showModal) d.showModal(); else undoLast();
+};
+const undoLast = () => { if (S && S.corrs.length) { S.corrs.pop(); render(); say(''); } };
+$('dlgUYes').onclick = () => { $('dlgUndo').close(); undoLast(); };
+$('dlgUNo').onclick = () => $('dlgUndo').close();
+
+const newTarget = () => {
+  S = null;
+  ['tE', 'tN', 'tH', 'oD', 'iL', 'iR', 'iH', 'md_drift', 'mm_drift', 'md_rot', 'mm_rot', 'mg_rot', 'md_nr', 'mm_nr', 'mg_nr']
+    .forEach(i => $(i).value = '');
+  ['ml_driftM', 'ml_rotM', 'mr_rotA', 'ml_nrM', 'mr_nrA', 'ilnL', 'irgA', 'ihtU']
+    .forEach(i => $(i).checked = true);
+  say(''); render(); $('tE').focus();
+};
+$('bNew').onclick = () => {
+  const d = $('dlgNew');
+  if (d.showModal) d.showModal(); else newTarget();
+};
+$('dlgYes').onclick = () => { $('dlgNew').close(); newTarget(); };
+$('dlgNo').onclick = () => $('dlgNew').close();
+
+['cL', 'cR', 'cH'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') apply(); }));
+['tE', 'tN', 'tH', 'oD', 'iL', 'iR', 'iH'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') compute(); }));
+
+document.querySelectorAll('#metRows input,#layRows input,#opE,#opN,input[name=mview],input[name=mori],#iniDet input')
+  .forEach(e => e.addEventListener('input', render));
+document.querySelectorAll('#metRows input[type=radio],input[name=mview],input[name=mori],#iniDet input[type=radio]')
+  .forEach(e => e.addEventListener('change', render));
+['bE', 'bN', 'bH', 'opE', 'opN', 'tE', 'tN', 'tH', 'oD', 'cL', 'cR', 'cH']
+  .forEach(i => $(i).addEventListener('change', save));
+['ownDet', 'initCardDet', 'opCorrDet', 'layDet', 'iniDet', 'metDet', 'opDet', 'gunDet'].forEach(id => $(id).addEventListener('toggle', save));
+
+new ResizeObserver(draw).observe($('plot'));
+// Strictly enforce non-negative inputs (>= 0) on every numeric field
+document.querySelectorAll('input[type=number]').forEach(e => {
+  e.addEventListener('focus', () => e.select());
+  e.addEventListener('keydown', ev => {
+    if (ev.key === '-' || ev.key === 'e' || ev.key === 'E' || ev.key === '+') ev.preventDefault();
+  });
+  e.addEventListener('input', () => {
+    if (e.value.includes('-')) e.value = e.value.replace(/-/g, '');
+    const v = Number(e.value);
+    if (!isNaN(v) && v < 0) e.value = 0;
+  });
+  e.addEventListener('change', () => {
+    if (e.value.trim() === '') return;
+    const v = Number(e.value);
+    if (isNaN(v) || v < 0) e.value = '';
+  });
+});
+
+document.querySelectorAll('input[type=number]').forEach(e => e.value = '');
+render();
+
+$('btnPlotTheme').addEventListener('click', () => {
+  const box = $('plotBox');
+  const isDark = box.classList.toggle('dark-plot');
+  $('btnPlotTheme').textContent = isDark ? 'Plot: Dark' : 'Plot: Light';
+  $('btnPlotTheme').classList.toggle('is-light', !isDark);
+  $('btnPlotTheme').setAttribute('aria-pressed', String(isDark));
+  draw();
+});
+
+
+// Ballistic Arc Opening Animation (3.5s total end-to-end, tap-anywhere to skip)
+(function runOpeningSplash() {
+  const splashEl = $('splash');
+  if (!splashEl) return;
+  let spRaf = null, spTimer = null, spEndTimer = null;
+
+  function dismissSplash() {
+    cancelAnimationFrame(spRaf);
+    clearTimeout(spTimer);
+    clearTimeout(spEndTimer);
+    splashEl.classList.add('out');
+    spEndTimer = setTimeout(() => splashEl.classList.add('gone'), 460);
+  }
+
+  splashEl.innerHTML = `
+    <div class="sp-inner">
+      <svg width="260" height="114" viewBox="0 0 260 114" aria-hidden="true">
+        <defs>
+          <filter id="spGlow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="2.2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <linearGradient id="trailGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+            <stop offset="65%" stop-color="#38bdf8" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#fbbf24" stop-opacity="1"/>
+          </linearGradient>
+        </defs>
+        <g stroke="#1e293b" stroke-width="1">
+          <line x1="16" y1="80" x2="244" y2="80" stroke="#334155" stroke-width="1.4"/>
+          <line x1="82" y1="16" x2="82" y2="84" stroke-dasharray="3 3"/>
+          <line x1="130" y1="12" x2="130" y2="84" stroke-dasharray="3 3"/>
+          <line x1="178" y1="16" x2="178" y2="84" stroke-dasharray="3 3"/>
+        </g>
+        <path d="M 34 80 Q 130 -16 226 80" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="1.2" stroke-dasharray="2 4"/>
+        <text x="130" y="13" text-anchor="middle" fill="rgba(148,163,184,0.5)" font-size="8.5" font-weight="700" font-family="monospace" letter-spacing="1.2">VERTEX</text>
+        <path id="spTrail" d="M 34 80 Q 130 -16 226 80" fill="none" stroke="url(#trailGrad)" stroke-width="2.4" stroke-linecap="round"/>
+        <circle id="spMuzzle" cx="34" cy="80" r="10" fill="none" stroke="#fbbf24" stroke-width="2" class="muzzle-flash"/>
+        <polygon points="34,72 27,83 41,83" fill="#38bdf8"/>
+        <text x="34" y="98" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif" letter-spacing="1">BTY</text>
+        <g stroke="#ff5252" stroke-width="1.3" opacity="0.8">
+          <circle cx="226" cy="80" r="9" fill="none"/>
+          <line x1="213" y1="80" x2="220" y2="80"/>
+          <line x1="232" y1="80" x2="239" y2="80"/>
+          <line x1="226" y1="67" x2="226" y2="74"/>
+          <line x1="226" y1="86" x2="226" y2="93"/>
+        </g>
+        <circle id="spHit1" cx="226" cy="80" r="11" fill="none" stroke="#ff5252" stroke-width="2.2" class="hit-ring-1"/>
+        <circle id="spHit2" cx="226" cy="80" r="11" fill="none" stroke="#fbbf24" stroke-width="1.6" class="hit-ring-2"/>
+        <circle cx="226" cy="80" r="4.2" fill="#ff5252"/>
+        <text x="226" y="98" text-anchor="middle" fill="#ff5252" font-size="10" font-weight="700" font-family="sans-serif" letter-spacing="1">TGT</text>
+        <g id="spArrow" filter="url(#spGlow)" transform="translate(34,80) rotate(-45)">
+          <polygon points="10,0 -6,-5.2 -2.8,0 -6,5.2" fill="#f8fafc" stroke="#38bdf8" stroke-width="0.9"/>
+        </g>
+      </svg>
+      <div class="sp-title">CP Fire Control</div>
+      <div class="sp-rule"></div>
+      <p class="sp-sub">Gun End · Firing Data · Tactical Plot</p>
+      <div class="sp-status" id="spStatus">ON TARGET · READY</div>
+      <p class="sp-motto">346 Fd Regt · Sarvatra Izzat-o-Iqbal</p>
+    </div>
+    <div class="sp-skip">Tap to skip</div>
+  `;
+
+  const trail = $('spTrail'), arrow = $('spArrow'), muzzle = $('spMuzzle');
+  const hit1 = $('spHit1'), hit2 = $('spHit2'), status = $('spStatus');
+  const totalLen = trail.getTotalLength();
+  trail.style.strokeDasharray = totalLen;
+  trail.style.strokeDashoffset = totalLen;
+
+  const p0 = { x: 34, y: 80 }, p1 = { x: 130, y: -16 }, p2 = { x: 226, y: 80 };
+  const startDelay = 200, flightMs = 1350;
+  let fired = false, impacted = false;
+  const t0 = performance.now();
+
+  function step(now) {
+    const elapsed = now - t0 - startDelay;
+    if (elapsed < 0) { spRaf = requestAnimationFrame(step); return; }
+    if (!fired) { fired = true; muzzle.classList.add('fire'); }
+    const raw = Math.min(1, elapsed / flightMs);
+    const u = raw < 0.5
+      ? 0.5 * (1 - Math.pow(1 - 2 * raw, 1.35))
+      : 0.5 + 0.5 * Math.pow(2 * raw - 1, 1.35);
+    const inv = 1 - u;
+    const x = inv * inv * p0.x + 2 * inv * u * p1.x + u * u * p2.x;
+    const y = inv * inv * p0.y + 2 * inv * u * p1.y + u * u * p2.y;
+    const dx = 2 * inv * (p1.x - p0.x) + 2 * u * (p2.x - p1.x);
+    const dy = 2 * inv * (p1.y - p0.y) + 2 * u * (p2.y - p1.y);
+    const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+
+    arrow.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') rotate(' + ang.toFixed(1) + ')');
+    trail.style.strokeDashoffset = (totalLen * (1 - u)).toFixed(1);
+
+    if (raw < 1) {
+      spRaf = requestAnimationFrame(step);
+    } else if (!impacted) {
+      impacted = true;
+      arrow.style.opacity = '0';
+      hit1.classList.add('boom');
+      hit2.classList.add('boom');
+      status.classList.add('show');
+    }
+  }
+  spRaf = requestAnimationFrame(step);
+  splashEl.addEventListener('click', dismissSplash);
+  spTimer = setTimeout(dismissSplash, 3050); // 3.05s + 0.45s fade = 3.50s total
+})();
+
+
+$('btnTextSize').addEventListener('click', () => {
+  const on = document.documentElement.getAttribute('data-large') !== '1';
+  document.documentElement.setAttribute('data-large', on ? '1' : '0');
+  $('btnTextSize').classList.toggle('on', on);
+  $('btnTextSize').textContent = on ? 'A+ On' : 'A+ Large';
+  $('btnTextSize').setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('cp_large_text', on ? '1' : '0'); } catch {}
+  draw();
+});
+try {
+  if (localStorage.getItem('cp_large_text') === '1') {
+    document.documentElement.setAttribute('data-large', '1');
+    $('btnTextSize').classList.add('on');
+    $('btnTextSize').textContent = 'A+ On';
+    $('btnTextSize').setAttribute('aria-pressed', 'true');
+  }
+} catch {}
+
+}
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
